@@ -15,15 +15,29 @@ LINE = (
 
 def output_path() -> Path:
     """Resolve the entry file path from MAKEFUN_OUTPUT (default /output)."""
-    target = Path(os.environ.get("MAKEFUN_OUTPUT", "/output"))
+    raw = os.environ.get("MAKEFUN_OUTPUT", "").strip()
+    target = Path(raw) if raw else Path("/output")
     if target.suffix == ".txt":
         return target
     return target / "entry.txt"
 
 
+def validate(line: str) -> None:
+    """Reject anything that is not exactly one non-empty line of 1-160 chars.
+
+    Explicit checks instead of ``assert`` so validation still runs
+    under ``python -O``.
+    """
+    if not 1 <= len(line) <= 160:
+        raise ValueError(f"line must be 1-160 chars, got {len(line)}")
+    if not line.strip():
+        raise ValueError("line must not be whitespace only")
+    if "\n" in line or "\r" in line:
+        raise ValueError("line must be a single line without newlines")
+
+
 def main() -> None:
-    assert 1 <= len(LINE) <= 160, f"line must be 1-160 chars, got {len(LINE)}"
-    assert LINE.strip(), "line must not be whitespace only"
+    validate(LINE)
     path = output_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(LINE + "\n", encoding="utf-8")
